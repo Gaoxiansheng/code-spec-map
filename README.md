@@ -134,7 +134,7 @@ flowchart LR
 
 **① S1 教学章节** —— [`case/demo-2-1-code-map.html`](case/demo-2-1-code-map.html)：把一个教学章节串成装配 → 核心抽象 → 主链路 → 收尾，重点类逐张说明卡。
 
-**② S5 架构 Onboarding** —— [`case/roster-esign-onboarding/code-map.html`](case/roster-esign-onboarding/code-map.html)：以真实 Maven 多模块项目 `ihr360-roster-plugin` 为例，11 个顶层模块、约 2460 个 Java 文件，9 站导览从启动装配一路走到外部电子签供应商。基线写进副标题：`develop@64443202a`，已核对当前源码，**不是改后蓝图**。
+**② S5 架构 Onboarding** —— [`case/roster-esign-onboarding/code-map.html`](case/roster-esign-onboarding/code-map.html)：以真实 Maven 多模块项目为例，11 个顶层模块、约 2460 个 Java 文件，9 站导览从启动装配一路走到外部电子签供应商。基线写进副标题：`develop@64443202a`，已核对当前源码，**不是改后蓝图**。
 
 主链路：
 `EsignProcess2ndController` → `EsignProcessManager` → `EsignApplyManager.handleBatchSend` → `EsignEventServiceImpl` → `EsignSendConsumer` / `EsignSendServiceImpl` → `InitiateSignParamFacade` → `SignApiClient.batchSignContract`
