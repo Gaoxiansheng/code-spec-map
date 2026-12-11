@@ -1,0 +1,577 @@
+{
+  "meta": {
+    "title": "ihr360-roster-plugin · 电子签发起主链路新人地图",
+    "h1": "电子签发起主链路 · 新人地图",
+    "subtitle": "真实基线 <b>develop@64443202a</b> · 2026-12-11 · container 入口 → project e-sign 主链路（已核对当前代码，非改后蓝图）",
+    "stats": [
+      {
+        "num": "11",
+        "lbl": "顶层模块"
+      },
+      {
+        "num": "2460",
+        "lbl": "Java 文件"
+      },
+      {
+        "num": "9",
+        "lbl": "导览站"
+      }
+    ],
+    "project": "com.ihr360.roster.plugin · com.ihr360.esign.plugin",
+    "docCap": "节点说明 · 电子签发起主链路",
+    "slug": "roster-esign-onboarding-v1",
+    "welcomeSub": "基线 develop@64443202a · 入口 → 校验 → 批处理 → 事件 → daemon → 供应商 SDK",
+    "welcomeItems": [
+      {
+        "icon": "🧭",
+        "html": "点顶部<b>「跟着流程走」</b>，9 站走完一次电子签发起，每站自动定位联动"
+      },
+      {
+        "icon": "🔍",
+        "html": "左侧工程树支持<b>搜索过滤</b>，可按类名快速跳转到图和说明卡"
+      },
+      {
+        "icon": "🔗",
+        "html": "树 / 图 / 说明卡<b>三方点击联动</b>，连线直达；颜色按入口/领域/异步/外部分层"
+      }
+    ]
+  },
+  "tabs": [
+    "over",
+    "seq",
+    "flow"
+  ],
+  "over": "flowchart LR\n    classDef newc fill:#e6f6ec,stroke:#17a45f,stroke-width:2px,color:#0b5c3a\n    classDef oldc fill:#f1f3f6,stroke:#9aa3af,stroke-width:1.2px,stroke-dasharray:5 3,color:#5a6068\n    classDef extc fill:#eaf1fe,stroke:#3574f0,stroke-width:1.6px,color:#1c3257\n    classDef warnc fill:#fff4e0,stroke:#e6a23c,stroke-width:1.6px,color:#7a4101\n    classDef errc fill:#fdecec,stroke:#e5484d,stroke-width:1.8px,color:#b3232a\n\n    subgraph ENTRY[\"① 入口层 · container\"]\n        direction TB\n        APP[\"Ihr360RosterPluginProviderApplication<br/>main() · scanBasePackages 多包装配\"]\n        FILTER[\"MultiTenancySchemaFilter<br/>租户 schema 路由\"]\n        AUTH[\"BizAccessTokenInterceptor<br/>token 校验\"]\n        CTRL[\"EsignProcess2ndController<br/>apply() / applyInitiate() 两个入口\"]\n        PM[\"EsignProcessManager<br/>validateApplyParam · buildSignParamVO\"]\n    end\n    subgraph DOMAIN[\"② 领域层 · project / web-api\"]\n        direction TB\n        APPLY[\"EsignApplyManager<br/>handleBatchSend() · batchId · saveServiceOrder()\"]\n        TPL[\"EsignTemplateServiceImpl<br/>getDetail() · EsignTemplateDao\"]\n        CORP[\"EsignCorporationServiceImpl<br/>主体与印章 · getCompanySupplier\"]\n        EVT[\"EsignEventServiceImpl<br/>sendEsignSendMessage\"]\n    end\n    subgraph ASYNC[\"③ 异步层 · project / daemon-api\"]\n        direction TB\n        CONS[\"EsignSendConsumer<br/>onEvent · EsignSendInput\"]\n        SEND[\"EsignSendServiceImpl<br/>handleMsg · generateEsignRecord\"]\n        RENDER[\"WordFileGenerateConsumer / DynamicTemplateGenerateFileConsumer<br/>文件渲染消费者\"]\n        FACADE[\"InitiateSignParamFacade<br/>initiateSign() · SupplierHandlerFactory\"]\n    end\n    subgraph EXT[\"④ 外部依赖 · Feign / SDK / DB\"]\n        direction TB\n        STAFF[\"Ihr360StaffMiddleFeignClient<br/>员工与合同记录\"]\n        AUTHZ[\"AuthorizationCenterProviderFeignService<br/>主管理员\"]\n        PAY[\"CompanyAccountFeign / ServiceOrderFeign<br/>份额与订单\"]\n        WORD[\"Ihr360WordFeignClient<br/>文件渲染\"]\n        DB[(\"EsignRecordDao / EsignTemplateDao\")]\n        API[\"SignApiClient<br/>batchSignContract\"]\n        SUP[(\"电子签供应商<br/>法大大 / 契约锁\")]\n    end\n    ERR[\"校验失败<br/>合同份额不足 / 模板禁用\"]\n\n    APP --> FILTER --> AUTH --> CTRL\n    CTRL -->|\"/v1/esign/apply\"| PM\n    CTRL -->|\"digitalContracts/initiate\"| PM\n    PM --> TPL\n    PM --> CORP\n    PM --> APPLY\n    PM -. 员工信息 .-> STAFF\n    CTRL -. 业务流入口取主管理员 .-> AUTHZ\n    APPLY --> PAY\n    APPLY --> DB\n    APPLY -. 邀请绑定 .-> STAFF\n    APPLY -. 份额校验失败 .-> ERR\n    APPLY --> EVT\n    EVT -. Cloud Stream .-> CONS\n    CONS --> SEND\n    SEND --> RENDER\n    SEND --> DB\n    SEND -. 在线编辑渲染 .-> WORD\n    RENDER --> FACADE\n    FACADE --> API --> SUP\n\n    class APP,FILTER,AUTH,CTRL,PM newc\n    class APPLY,TPL,CORP oldc\n    class EVT,CONS,SEND,RENDER,FACADE warnc\n    class STAFF,AUTHZ,PAY,WORD,DB,API,SUP extc\n    class ERR errc",
+  "seq": "sequenceDiagram\n    autonumber\n    participant CLIENT as 调用方<br/>2ndparty / 业务流引擎\n    participant FILTER as MultiTenancySchemaFilter<br/>租户 schema\n    participant AUTH as BizAccessTokenInterceptor<br/>token 校验\n    participant CTRL as EsignProcess2ndController<br/>apply() / applyInitiate()\n    participant PM as EsignProcessManager<br/>validateApplyParam / buildSignParamVO\n    participant APPLY as EsignApplyManager<br/>handleBatchSend()\n    participant TPL as EsignTemplateServiceImpl<br/>getDetail()\n    participant PAY as CompanyAccountFeign / ServiceOrderFeign\n    participant EVT as EsignEventServiceImpl<br/>sendEsignSendMessage\n    participant CONS as EsignSendConsumer<br/>onEvent · EsignSendInput\n    participant SEND as EsignSendServiceImpl<br/>handleMsg\n    participant FACADE as InitiateSignParamFacade<br/>initiateSign()\n    participant API as SignApiClient<br/>batchSignContract\n    participant SUP as 电子签供应商\n\n    Note over CLIENT,PM: 同步入口：参数校验与 SignParamVO 组装\n    CLIENT->>FILTER: HTTP 请求，companyId 决定 schema\n    FILTER->>AUTH: 透传并校验 token\n    AUTH->>CTRL: 进入 controller\n    CTRL->>PM: validateApplyParam()\n    PM->>TPL: getDetail() 取模板与签署方\n    TPL-->>PM: 模板详情（含签署方配置）\n    PM-->>CTRL: 校验通过\n    CTRL->>PM: buildSignParamVO()\n    PM-->>CTRL: SignParamVO\n    CTRL->>APPLY: handleBatchSend()\n    Note over APPLY,PAY: 批处理：批次 / 扣费 / 事件\n    APPLY->>PAY: saveServiceOrder() 校验份额\n    alt 份额不足\n        PAY-->>APPLY: 合同份额不足\n        APPLY-->>CLIENT: Ihr360Exception\n    else 份额充足\n        APPLY->>EVT: sendEsignSendMessage()\n        EVT-->>APPLY: 事件已投递\n        APPLY-->>CLIENT: true\n    end\n    Note over CONS,SUP: 异步段：daemon 消费并调用供应商\n    EVT->>CONS: Cloud Stream 投递 EsignSendInput\n    CONS->>SEND: onEvent 调用 handleMsg()\n    SEND->>SEND: generateEsignRecord()\n    SEND->>FACADE: initiateSign()\n    FACADE->>API: batchSignContract()\n    API->>SUP: 创建签署任务\n    SUP-->>API: taskId / 签署链接\n    API-->>SEND: 发起结果\n    SEND-->>EVT: 状态变更事件（后续通知）",
+  "flow": "flowchart TB\n    classDef newc fill:#e6f6ec,stroke:#17a45f,stroke-width:2px,color:#0b5c3a\n    classDef oldc fill:#f1f3f6,stroke:#9aa3af,stroke-width:1.2px,stroke-dasharray:5 3,color:#5a6068\n    classDef extc fill:#eaf1fe,stroke:#3574f0,stroke-width:1.6px,color:#1c3257\n    classDef warnc fill:#fff4e0,stroke:#e6a23c,stroke-width:1.6px,color:#7a4101\n    classDef errc fill:#fdecec,stroke:#e5484d,stroke-width:1.8px,color:#b3232a\n\n    START[\"HTTP 入口<br/>POST /v1/esign/apply 或 digitalContracts/initiate\"]\n    FILTER[\"MultiTenancySchemaFilter<br/>设置租户 schema\"]\n    AUTH[\"BizAccessTokenInterceptor<br/>token 校验\"]\n    VALID{\"validateApplyParam()<br/>模块 / 模板 / 印章 / 人员\"}\n    TPL[\"EsignTemplateServiceImpl.getDetail()<br/>读取模板与签署方\"]\n    ERRV[\"Ihr360Exception<br/>模板不存在 / 禁用 / 印章未审核\"]\n    BUILD[\"buildSignParamVO()<br/>VO → SignParamVO\"]\n    BATCH[\"handleBatchSend()<br/>batchId + batchSize\"]\n    LOCK{\"合同/协议且有关联记录 ?\"}\n    LOCKOP[\"ContractAgreementSignLockManager<br/>checkAndAddLock\"]\n    PAY{\"saveServiceOrder()<br/>合同份额充足 ?\"}\n    ERRP[\"合同份额不足<br/>请先充值\"]\n    INVITE[\"sendStaffInvite()<br/>免登录前置，失败不影响主流程\"]\n    EVENT[\"EsignEventServiceImpl<br/>sendEsignSendMessage()\"]\n    CONS[\"EsignSendConsumer.onEvent<br/>EsignSendInput\"]\n    GEN[\"EsignSendServiceImpl.handleMsg()<br/>generateEsignRecord\"]\n    RENDER[\"WordFileGenerateConsumer / DynamicTemplateGenerateFileConsumer<br/>文件渲染\"]\n    FACADE[\"InitiateSignParamFacade.initiateSign()<br/>SupplierHandlerFactory\"]\n    SUPAPI[\"SignApiClient.batchSignContract()<br/>电子签供应商\"]\n    DONE[\"签署任务创建完成<br/>状态变更事件通知\"]\n\n    START --> FILTER --> AUTH --> VALID\n    VALID -->|\"不通过\"| ERRV\n    VALID -->|\"通过\"| TPL --> BUILD --> BATCH\n    BATCH --> LOCK\n    LOCK -->|\"是\"| LOCKOP --> PAY\n    LOCK -->|\"否\"| PAY\n    PAY -->|\"否\"| ERRP\n    PAY -->|\"是\"| INVITE --> EVENT --> CONS --> GEN\n    GEN --> RENDER --> FACADE --> SUPAPI --> DONE\n\n    class START,FILTER,AUTH,VALID,BUILD,BATCH,LOCK,LOCKOP newc\n    class TPL,PAY oldc\n    class EVENT,CONS,GEN,RENDER,FACADE warnc\n    class SUPAPI extc\n    class ERRV,ERRP errc",
+  "tree": [
+    {
+      "t": "module",
+      "n": "ihr360-roster-plugin-container · 入口层",
+      "b": "new",
+      "children": [
+        {
+          "t": "pkg",
+          "n": "com.ihr360.roster.plugin（启动装配）",
+          "children": [
+            {
+              "t": "class",
+              "n": "Ihr360RosterPluginProviderApplication",
+              "b": "new",
+              "doc": "entry-app",
+              "kw": [
+                "Ihr360RosterPluginProviderApplication"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "main()：Spring Boot 启动",
+                  "b": "new",
+                  "doc": "entry-app",
+                  "kw": [
+                    "main()",
+                    "scanBasePackages"
+                  ]
+                }
+              ]
+            },
+            {
+              "t": "class",
+              "n": "MultiTenancySchemaFilter",
+              "b": "new",
+              "doc": "entry-app",
+              "kw": [
+                "MultiTenancySchemaFilter"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "BizAccessTokenInterceptor",
+              "b": "new",
+              "doc": "entry-app",
+              "kw": [
+                "BizAccessTokenInterceptor"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "…controller.esign.secondparty",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignProcess2ndController",
+              "b": "new",
+              "doc": "entry-controller",
+              "kw": [
+                "EsignProcess2ndController"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "apply()：POST /v1/esign/apply",
+                  "b": "new",
+                  "doc": "entry-controller",
+                  "kw": [
+                    "apply()",
+                    "/v1/esign/apply"
+                  ]
+                },
+                {
+                  "t": "method",
+                  "n": "applyInitiate()：业务流自动发起",
+                  "b": "new",
+                  "doc": "entry-controller",
+                  "kw": [
+                    "digitalContracts/initiate"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "…manager",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignProcessManager",
+              "b": "new",
+              "doc": "process-manager",
+              "kw": [
+                "EsignProcessManager"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "validateApplyParam()：模块/模板/印章/人员校验",
+                  "b": "new",
+                  "doc": "process-manager",
+                  "kw": [
+                    "validateApplyParam()"
+                  ]
+                },
+                {
+                  "t": "method",
+                  "n": "buildSignParamVO()：VO → SignParamVO",
+                  "b": "new",
+                  "doc": "process-manager",
+                  "kw": [
+                    "buildSignParamVO()"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "module",
+      "n": "ihr360-roster-plugin-project · e-sign 领域层",
+      "b": "old",
+      "children": [
+        {
+          "t": "pkg",
+          "n": "web-api · 批处理编排",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignApplyManager",
+              "b": "new",
+              "doc": "apply-manager",
+              "kw": [
+                "EsignApplyManager"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "handleBatchSend()：批次+扣费+事件",
+                  "b": "new",
+                  "doc": "apply-manager",
+                  "kw": [
+                    "handleBatchSend()",
+                    "batchId"
+                  ]
+                },
+                {
+                  "t": "method",
+                  "n": "saveServiceOrder()：份额校验与订单",
+                  "b": "mod",
+                  "doc": "billing",
+                  "kw": [
+                    "saveServiceOrder()",
+                    "合同份额不足"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "core · 模板与主体服务",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignTemplateServiceImpl",
+              "b": "old",
+              "doc": "template-service",
+              "kw": [
+                "EsignTemplateServiceImpl"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "getDetail()：模板详情 + 签署方配置",
+                  "b": "old",
+                  "doc": "template-service",
+                  "kw": [
+                    "getDetail()"
+                  ]
+                }
+              ]
+            },
+            {
+              "t": "class",
+              "n": "EsignCorporationServiceImpl",
+              "b": "old",
+              "doc": "corp-service",
+              "kw": [
+                "EsignCorporationServiceImpl",
+                "getCompanySupplier"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "event · 事件发送",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignEventServiceImpl",
+              "b": "mod",
+              "doc": "event",
+              "kw": [
+                "EsignEventServiceImpl",
+                "sendEsignSendMessage"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "daemon-api · 异步消费",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignSendConsumer",
+              "b": "mod",
+              "doc": "daemon",
+              "kw": [
+                "EsignSendConsumer",
+                "onEvent",
+                "EsignSendInput"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "EsignSendServiceImpl",
+              "b": "mod",
+              "doc": "daemon",
+              "kw": [
+                "EsignSendServiceImpl",
+                "handleMsg",
+                "generateEsignRecord"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "WordFileGenerateConsumer / DynamicTemplateGenerateFileConsumer",
+              "b": "mod",
+              "doc": "render",
+              "kw": [
+                "WordFileGenerateConsumer",
+                "DynamicTemplateGenerateFileConsumer"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "InitiateSignParamFacade",
+              "b": "mod",
+              "doc": "supplier-facade",
+              "kw": [
+                "InitiateSignParamFacade",
+                "initiateSign()",
+                "SupplierHandlerFactory"
+              ],
+              "children": [
+                {
+                  "t": "method",
+                  "n": "initiateSign()：供应商统一入口",
+                  "b": "mod",
+                  "doc": "supplier-facade",
+                  "kw": [
+                    "initiateSign()"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "supplier sdk · 外部适配",
+          "children": [
+            {
+              "t": "class",
+              "n": "SignApiClient",
+              "b": "old",
+              "doc": "supplier-sdk",
+              "kw": [
+                "SignApiClient",
+                "batchSignContract"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "t": "module",
+      "n": "外部依赖 · Feign / DB / 供应商",
+      "b": "old",
+      "children": [
+        {
+          "t": "pkg",
+          "n": "Feign 客户端",
+          "children": [
+            {
+              "t": "class",
+              "n": "Ihr360StaffMiddleFeignClient",
+              "b": "old",
+              "doc": "external",
+              "kw": [
+                "Ihr360StaffMiddleFeignClient"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "AuthorizationCenterProviderFeignService",
+              "b": "old",
+              "doc": "external",
+              "kw": [
+                "AuthorizationCenterProviderFeignService"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "CompanyAccountFeign / ServiceOrderFeign",
+              "b": "old",
+              "doc": "external",
+              "kw": [
+                "CompanyAccountFeign",
+                "ServiceOrderFeign"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "Ihr360WordFeignClient",
+              "b": "old",
+              "doc": "external",
+              "kw": [
+                "Ihr360WordFeignClient"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "pkg",
+          "n": "DAO 与供应商",
+          "children": [
+            {
+              "t": "class",
+              "n": "EsignRecordDao / EsignTemplateDao",
+              "b": "old",
+              "doc": "template-service",
+              "kw": [
+                "EsignRecordDao",
+                "EsignTemplateDao"
+              ]
+            },
+            {
+              "t": "class",
+              "n": "电子签供应商（法大大 / 契约锁）",
+              "b": "old",
+              "doc": "supplier-sdk",
+              "kw": [
+                "电子签供应商"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "id": "entry-app",
+      "b": "新增",
+      "t": "Ihr360RosterPluginProviderApplication — provider 容器启动入口",
+      "f": "ihr360-roster-plugin-container/.../Ihr360RosterPluginProviderApplication.java",
+      "body": "<ul>\n          <li><b>定位</b>：provider 容器启动类，<code>main()</code> 走 Spring Boot；war 部署由 <code>configure()</code> 接管。</li>\n          <li><b>装配范围</b>：<code>scanBasePackages</code> 同时扫描 <code>com.ihr360.roster.plugin</code> 与 <code>com.ihr360.esign.plugin</code>，所以 controller 在 container、服务在 project 仍能互相注入。</li>\n          <li><b>租户入口</b>：<code>MultiTenancySchemaFilter</code> 注册为 order=1 的全局 Filter，companyId 决定数据库 schema。</li>\n          <li><b>Token 入口</b>：<code>BizAccessTokenInterceptor</code> 在 controller 前校验 token；<code>@AuditLog</code> 记录电子签操作。</li>\n          <li><b>配置现实</b>：本地 resources 只有 <code>logback-ihr360.xml</code>，无 application.yml，业务配置来自配置中心。</li>\n        </ul>"
+    },
+    {
+      "id": "entry-controller",
+      "b": "新增",
+      "t": "EsignProcess2ndController — 电子签 2ndparty 入口",
+      "f": "container/.../controller/esign/secondparty/EsignProcess2ndController.java",
+      "body": "<ul>\n          <li><b>两个入口</b>：<code>POST /2ndparty/api/v1/esign/apply</code> 走人工发起；<code>/v1/esign/digitalContracts/initiate</code> 走业务流引擎自动发起。</li>\n          <li><b>apply()</b> 三步：validateApplyParam → buildSignParamVO → handleBatchSend，成功返回 true。</li>\n          <li><b>applyInitiate()</b> 额外取主管理员、Redisson 7 天幂等键 <code>BUSINESS:companyId:recordId</code>，失败也返回结构化 <code>IHR360ResponseEntity</code>。</li>\n          <li><b>易错点</b>：撤销原因必填、批量撤销最多 100 条；此控制器只做编排，真正的领域逻辑都在 project 模块。</li>\n        </ul>"
+    },
+    {
+      "id": "process-manager",
+      "b": "新增",
+      "t": "EsignProcessManager — 参数校验与 VO 组装",
+      "f": "container/.../manager/EsignProcessManager.java",
+      "body": "<ul>\n          <li><b>validateApplyParam()</b> 校验模块编码、企业已认证、模板启用且属于该模块、模板签署方配置、印章状态/持有人、人员列表不超过 1000 且证件姓名合规。</li>\n          <li><b>buildSignParamVO()</b> 按模板 signerParamDTOS 映射三类签署方：员工本人、员工领导、企业（含印章持有人）。</li>\n          <li><b>设计点</b>：法定代表人姓名开关 <code>LEGAL_NAME</code> 开启时，员工证件姓名为空会直接拒绝发起。</li>\n        </ul>"
+    },
+    {
+      "id": "apply-manager",
+      "b": "调整",
+      "t": "EsignApplyManager — 批处理编排（同步段终点）",
+      "f": "project/.../web-api/controller/manager/EsignApplyManager.java",
+      "body": "<ul>\n          <li><b>handleBatchSend()</b> 顺序：加锁 → 取供应商 → 计算 batchSize → 生成 batchId → 扣份额/计费 → 邀请绑定 → 发事件 → 释放锁。</li>\n          <li><b>batchSize</b> 来自 <code>documentService.findSuitStaffsRange()</code>，按每个员工适用文件数累加，不是简单人数。</li>\n          <li><b>邀请绑定</b> 是免登录前置条件，但异常被 catch 且只打日志，不影响主流程。</li>\n          <li><b>分叉</b>：有个人签署方走 <code>executeStaffSend()</code>，无个人签署方走 <code>executeStaffSendNonePersonalSignatory()</code>。</li>\n        </ul>"
+    },
+    {
+      "id": "billing",
+      "b": "复用",
+      "t": "saveServiceOrder — 份额校验与订单幂等",
+      "f": "project/.../EsignApplyManager#saveServiceOrder",
+      "body": "<ul>\n          <li><b>分布式锁</b>：<code>@UseRLock(area=\"ihr360-esign-plugin\", maxLockTime=30000, WAIT)</code>，防止并发重复扣费。</li>\n          <li><b>供应商分流</b>：<code>QIYUESUO</code>（契约锁）直接 return，不走份额扣减；其他供应商走法大大份额体系。</li>\n          <li><b>校验</b>：<code>CompanyAccountFeign.getCompanyAccountV2()</code> 取数字合同份额，不足抛「合同份额不足，请先充值！」。</li>\n          <li><b>幂等</b>：<code>ServiceOrderFeign.getServiceOrderByRelativeDataId()</code> 已存在订单则不重复保存。</li>\n        </ul>"
+    },
+    {
+      "id": "template-service",
+      "b": "复用",
+      "t": "EsignTemplateServiceImpl — 模板与签署方配置中心",
+      "f": "project/.../core/service/impl/EsignTemplateServiceImpl.java",
+      "body": "<ul>\n          <li><b>职责</b>：模板详情、签署方参数、变量、附件、权限与文件渲染的领域服务，主链路用 <code>getDetail()</code> 取模板。</li>\n          <li><b>依赖</b>：EsignTemplateDao / EsignTemplateSignerDao / EsignTemplateAnnexDao 等 DAO，以及动态模板、员工中台 Feign。</li>\n          <li><b>坑</b>：模板 <code>enabled=false</code>、签署方为空、签署方式/意愿认证/强制阅读时间缺失都会让发起失败。</li>\n        </ul>"
+    },
+    {
+      "id": "corp-service",
+      "b": "复用",
+      "t": "EsignCorporationServiceImpl — 主体、印章与供应商选择",
+      "f": "project/.../core/service/impl/EsignCorporationServiceImpl.java",
+      "body": "<ul>\n          <li><b>职责</b>：企业认证主体、默认主体、印章与持有人查询，业务流入口用它组装 <code>sendCompanyMainBodyId</code>。</li>\n          <li><b>供应商</b>：<code>EsignCompanySupplierActivationService.getCompanySupplier(companyId)</code> 决定租户使用哪家电子签供应商。</li>\n          <li><b>细节</b>：印章状态非 SUCCESS、被禁用或删除，持有人未授权，都会在参数校验阶段被拒绝。</li>\n        </ul>"
+    },
+    {
+      "id": "event",
+      "b": "调整",
+      "t": "EsignEventServiceImpl — 同步到异步的分界线",
+      "f": "project/.../event/service/impl/EsignEventServiceImpl.java",
+      "body": "<ul>\n          <li><b>职责</b>：把 <code>SignParamDTO</code> 包装成 <code>EsignSendMessage</code>，通过 Cloud Stream 投递到 <code>EsignSendInput</code>。</li>\n          <li><b>同步返回</b>：事件投递成功后 controller 即可返回 true；后续生成记录、渲染文件、调用供应商都在 daemon 异步完成。</li>\n          <li><b>调试入口</b>：本地看不到 daemon 日志时，先查事件是否发出，再查 <code>EsignSendConsumer.onEvent()</code> 是否消费。</li>\n        </ul>"
+    },
+    {
+      "id": "daemon",
+      "b": "调整",
+      "t": "EsignSendConsumer / EsignSendServiceImpl — 异步消费主段",
+      "f": "project/.../daemon-api/consumer/EsignSendConsumer.java",
+      "body": "<ul>\n          <li><b>消费</b>：<code>@StreamListener(EsignSendInput.TID_NOTIFY_ESIGN_SEND_TOPIC)</code>，带 <code>@Idempotence</code> 与 <code>@FallbackToEventTable</code>。</li>\n          <li><b>handleMsg()</b>：设置租户 schema → 解析 staffId → 查适用文档 → 生成签署记录 → 过滤无文档员工 → 文件渲染 → 保存批次关系。</li>\n          <li><b>易错点</b>：在线编辑模板与上传模板走不同渲染消费者，但二者最终都汇入 <code>InitiateSignParamFacade</code>。</li>\n        </ul>"
+    },
+    {
+      "id": "render",
+      "b": "调整",
+      "t": "WordFileGenerateConsumer / DynamicTemplateGenerateFileConsumer — 文件渲染",
+      "f": "project/.../daemon-api/consumer/",
+      "body": "<ul>\n          <li><b>职责</b>：把模板 + 员工变量渲染成实际签署文件；在线编辑模板走动态模板链路，上传模板走 Word 文件生成链路。</li>\n          <li><b>外部调用</b>：渲染阶段会调用 <code>Ihr360WordFeignClient.generate()</code> 与文件服务。</li>\n          <li><b>汇合点</b>：渲染完成后构造 <code>SignRequest</code>，交给 <code>InitiateSignParamFacade.initiateSign()</code>。</li>\n        </ul>"
+    },
+    {
+      "id": "supplier-facade",
+      "b": "调整",
+      "t": "InitiateSignParamFacade — 供应商统一发起入口",
+      "f": "project/.../daemon-api/consumer/facade/InitiateSignParamFacade.java",
+      "body": "<ul>\n          <li><b>三步</b>：取租户供应商编码 → <code>SupplierHandlerFactory.getHandler()</code> 选参数处理器 → <code>generateSignParams()</code> → <code>SignApiClient.batchSignContract()</code>。</li>\n          <li><b>扩展点</b>：新增供应商 = 加一个 <code>SupplierParamHandler</code> 实现并注册到工厂，不改主链路。</li>\n          <li><b>失败表现</b>：handler 为 null 抛「supplierParamHandler is null」；SDK 调用失败由上层更新失败原因并退款。</li>\n        </ul>"
+    },
+    {
+      "id": "supplier-sdk",
+      "b": "复用",
+      "t": "SignApiClient — 外部电子签 SDK",
+      "f": "project/.../esign/supplier/sdk/certification/client/SignApiClient.java",
+      "body": "<ul>\n          <li><b>职责</b>：封装法大大 / 契约锁的 HTTP 契约，主链路调用 <code>batchSignContract()</code> 创建签署任务。</li>\n          <li><b>相关能力</b>：<code>signContractUrl()</code>、<code>cancelSignContract()</code> 用于撤销；<code>BillingApiClient</code> 记账单。</li>\n          <li><b>结果</b>：返回 taskId / 签署链接，后续由状态变更事件驱动通知与业务流回调。</li>\n        </ul>"
+    },
+    {
+      "id": "external",
+      "b": "复用",
+      "t": "外部 Feign 与存储 — 新人最常迷路的地方",
+      "f": "container/feign · project/web-api/controller/feign · */dao",
+      "body": "<ul>\n          <li><b>员工中台</b>：<code>Ihr360StaffMiddleFeignClient</code> 提供员工信息、汇报关系、合同记录、状态更新。</li>\n          <li><b>权限中心</b>：<code>AuthorizationCenterProviderFeignService.findAdminByCompanyId()</code> 取主管理员。</li>\n          <li><b>账务</b>：<code>CompanyAccountFeign</code> 查份额，<code>ServiceOrderFeign</code> 记订单。</li>\n          <li><b>文件</b>：<code>Ihr360WordFeignClient</code> 生成文件，<code>FileSystemService</code> 取 URL。</li>\n          <li><b>存储</b>：<code>EsignRecordDao</code> / <code>EsignTemplateDao</code> 落在按 companyId 隔离的 schema。</li>\n        </ul>"
+    }
+  ],
+  "tour": [
+    {
+      "tab": "over",
+      "tree": null,
+      "sl": "全景鸟瞰",
+      "title": "第 1 站 · 全景鸟瞰",
+      "text": "这张图只讲一条链路：电子签发起。颜色按新人视角分层：绿色=入口层（container），灰色=领域层（project 既有服务），橙色=异步层（daemon 消费者），蓝色=外部依赖。右侧卡片徽标同样借用分层语义（新增=入口、调整=异步、复用=领域/外部），<b>不代表本次代码变更</b>。当前行为已按 develop@64443202a 源码核对，不是改后蓝图。"
+    },
+    {
+      "tab": "over",
+      "tree": "Ihr360RosterPluginProviderApplication",
+      "sl": "启动装配",
+      "title": "第 2 站 · 启动装配",
+      "text": "先看左树里的启动类：<code>main()</code> 通过 <code>scanBasePackages</code> 同时装入 container 与 e-sign 领域包。记住 <code>MultiTenancySchemaFilter</code> 和 <code>BizAccessTokenInterceptor</code>，它们是所有请求的必经之门。"
+    },
+    {
+      "tab": "seq",
+      "tree": "EsignProcess2ndController",
+      "sl": "请求入口",
+      "title": "第 3 站 · 两个请求入口",
+      "text": "切到时序图顶部：人工入口 <code>/v1/esign/apply</code> 与业务流入口 <code>digitalContracts/initiate</code> 都汇入 <code>EsignProcessManager</code>。业务流入口多一步管理员查询和 Redisson 幂等。"
+    },
+    {
+      "tab": "flow",
+      "tree": "EsignProcessManager",
+      "sl": "参数校验",
+      "title": "第 4 站 · 参数校验与 VO 组装",
+      "text": "流程图上半段：<code>validateApplyParam()</code> 检查模块、模板、印章和人员；<code>buildSignParamVO()</code> 把 VO 转成内部 <code>SignParamVO</code>。模板或印章不合规会在这一站直接抛异常。"
+    },
+    {
+      "tab": "flow",
+      "tree": "EsignApplyManager",
+      "sl": "批处理编排",
+      "title": "第 5 站 · 批处理编排",
+      "text": "<code>handleBatchSend()</code> 是同步段终点：加锁、算 batchId、扣份额、发邀请、投递事件。注意 batchSize 按文件数算，邀请绑定失败不会中断主流程。"
+    },
+    {
+      "tab": "seq",
+      "tree": "EsignEventServiceImpl",
+      "sl": "事件切换",
+      "title": "第 6 站 · 同步转异步",
+      "text": "时序图中部：<code>sendEsignSendMessage()</code> 之后，HTTP 请求就返回了。后面的记录生成、文件渲染、调用供应商都在 daemon 侧异步完成——新人排查问题时要跨这两个进程看日志。"
+    },
+    {
+      "tab": "seq",
+      "tree": "EsignSendConsumer",
+      "sl": "异步消费",
+      "title": "第 7 站 · daemon 消费主段",
+      "text": "<code>EsignSendConsumer.onEvent()</code> 接住 <code>EsignSendInput</code>，交给 <code>EsignSendServiceImpl.handleMsg()</code>：生成签署记录、过滤无文档员工、按模板类型走不同渲染链路。"
+    },
+    {
+      "tab": "flow",
+      "tree": "InitiateSignParamFacade",
+      "sl": "供应商调用",
+      "title": "第 8 站 · 调用外部供应商",
+      "text": "流程图末段：两条渲染链路都汇入 <code>InitiateSignParamFacade.initiateSign()</code>，由 <code>SupplierHandlerFactory</code> 选参数处理器，最终 <code>SignApiClient.batchSignContract()</code> 调用电子签供应商。"
+    },
+    {
+      "tab": "over",
+      "tree": null,
+      "sl": "自由探索",
+      "title": "第 9 站 · 自由探索",
+      "text": "导览走完了。现在可以点任意树节点、图节点或说明卡，三方会联动高亮并画连线；左树支持搜索。后续想看撤销链路，可以从 <code>EsignRecord2ndController</code> 再起一张图。"
+    }
+  ]
+}

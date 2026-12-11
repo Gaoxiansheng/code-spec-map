@@ -1,0 +1,67 @@
+{
+  "success": true,
+  "input": "D:\\workspace\\ihr360-roster-plugin\\docs\\code-map\\roster-esign-onboarding\\roster-esign-onboarding-v1.html",
+  "tabs": [
+    "over",
+    "seq",
+    "flow"
+  ],
+  "viewport": {
+    "width": 1920,
+    "height": 1200
+  },
+  "checks": [
+    "mermaid-real-render",
+    "welcome-dismissed",
+    "panels-populated",
+    "tab-switching",
+    "three-panel-linkage",
+    "scroll-follow-redraw",
+    "doc-filter",
+    "tree-search",
+    "tour-walk",
+    "offline-and-no-errors",
+    "svg-export"
+  ],
+  "files": [
+    "roster-esign-onboarding-v1-联动预览.png",
+    "roster-esign-onboarding-v1-over.svg",
+    "roster-esign-onboarding-v1-seq.svg",
+    "roster-esign-onboarding-v1-flow.svg",
+    "roster-esign-onboarding-v1-全景.png"
+  ],
+  "svgSizes": [
+    {
+      "tab": "over",
+      "w": 1062,
+      "h": 203
+    },
+    {
+      "tab": "seq",
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tab": "flow",
+      "w": 0,
+      "h": 0
+    }
+  ],
+  "counts": {
+    "tree": 42,
+    "docs": 13,
+    "rail": 9
+  },
+  "linkage": {
+    "node": true,
+    "wires": 2,
+    "doc": true
+  },
+  "scrollFollow": {
+    "docs": true,
+    "tree": true
+  },
+  "tourStops": 9,
+  "externalRequests": [],
+  "runtimeErrors": []
+}

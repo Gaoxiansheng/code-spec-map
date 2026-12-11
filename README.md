@@ -7,9 +7,9 @@
 
 > **一句话**：把一次迭代、一个需求、一份 PR、一个教学章节，甚至一个陌生仓库，生成一张**可交互、离线可打开的单文件 HTML 代码地图**。让人沿着导览线就能看懂代码怎么跑、这次改了什么。
 
-![代码地图首屏：三栏联动 + 三张图 + 顶部导览](case/screenshots/trial-flow-overview.png)
+![代码地图首屏：电子签发起链路新人地图](case/roster-esign-onboarding/overview.png)
 
-*上图是真实产物的渲染截图，不是示意图。下方是拼团营销「试算」功能的完整导读图。*
+*上图是真实产物的渲染截图，不是示意图：以 `ihr360-roster-plugin` 为例，9 站导览带你从启动装配走到外部电子签供应商。*
 
 ## 你有没有遇到过这些场景
 
@@ -52,7 +52,7 @@ git clone https://github.com/Gaoxiansheng/code-spec-map.git
 cd code-spec-map
 ```
 
-用浏览器直接打开 `case/group-buy-trial-flow-code-map.html`（Windows 双击即可）。无需 Node、无需服务端、无需联网。
+用浏览器直接打开 `case/roster-esign-onboarding/code-map.html`（Windows 双击即可）。无需 Node、无需服务端、无需联网。
 
 ### 路径 2：装成 WorkBuddy 技能，对话生成（推荐）
 
@@ -78,7 +78,7 @@ node scripts/validate-map.js ./my-map/<slug>.html
 node scripts/render-map.mjs --html ./my-map/<slug>.html
 ```
 
-生成物默认写在 `<你的项目>/docs/code-map/<slug>/`；重复生成需加 `--force`。数据契约详见 [`references/data-spec.md`](references/data-spec.md)，场景配置详见 [`references/scenarios.md`](references/scenarios.md)。
+生成物默认写在 `<你的项目>/docs/code-map/<slug>/`；重复生成需加 `--force`。数据契约详见 [`references/data-spec.md`](references/data-spec.md)，场景配置详见 [`references/scenarios.md`](references/scenarios.md)。真实项目的完整数据源见 [`case/roster-esign-onboarding/map-data.json`](case/roster-esign-onboarding/map-data.json) 与 [`build_data.py`](case/roster-esign-onboarding/build_data.py)。
 
 ## 好处：为什么值得用
 
@@ -130,19 +130,29 @@ flowchart LR
     F --> G[单文件 HTML<br/>离线可打开]
 ```
 
-## 更多真实截图
+## 两个真实案例
 
-**① 全景图页签** —— 入口 → 规则树 → 折扣策略族 → 模型与外部依赖，一张图看清模块拓扑：
+**① S1 教学章节** —— [`case/demo-2-1-code-map.html`](case/demo-2-1-code-map.html)：把一个教学章节串成装配 → 核心抽象 → 主链路 → 收尾，重点类逐张说明卡。
 
-![全景图页签](case/screenshots/trial-flow-overview.png)
+**② S5 架构 Onboarding** —— [`case/roster-esign-onboarding/code-map.html`](case/roster-esign-onboarding/code-map.html)：以真实 Maven 多模块项目 `ihr360-roster-plugin` 为例，11 个顶层模块、约 2460 个 Java 文件，9 站导览从启动装配一路走到外部电子签供应商。基线写进副标题：`develop@64443202a`，已核对当前源码，**不是改后蓝图**。
 
-**② 时序图页签** —— 一次试算从 HTTP 进入到实体收口的完整调用链（含双异步并行加载）：
+主链路：
+`EsignProcess2ndController` → `EsignProcessManager` → `EsignApplyManager.handleBatchSend` → `EsignEventServiceImpl` → `EsignSendConsumer` / `EsignSendServiceImpl` → `InitiateSignParamFacade` → `SignApiClient.batchSignContract`
 
-![时序图页签](case/screenshots/trial-flow-sequence.png)
+### 案例实拍与导出图
 
-**③ 流程图页签** —— 规则树全部分支与异常路径（参数缺失 / 降级 / 切量 / 兜底），红色节点即错误出口：
+**全景图页签** —— 颜色按新人视角分层：绿=container 入口层，灰=project 领域层，橙=daemon 异步层，蓝=外部电子签供应商：
 
-![流程图页签](case/screenshots/trial-flow-flowchart.png)
+![全景图页签](case/roster-esign-onboarding/overview.png)
+
+**三方联动** —— 点击启动类后，左树节点、右栏说明卡同步高亮，虚线 SVG 连线贯穿三栏：
+
+![联动预览](case/roster-esign-onboarding/linkage.png)
+
+**三张页签的独立 SVG 导出**（由真渲染验收生成，可单独用于文档）：
+[全景图](case/roster-esign-onboarding/over.svg) · [时序图](case/roster-esign-onboarding/seq.svg) · [流程图](case/roster-esign-onboarding/flow.svg)
+
+**验收报告**：[`render-report.json`](case/roster-esign-onboarding/render-report.json) —— 11 项真渲染检查全绿，无外部请求、无运行时异常。
 
 ## 目录结构
 
@@ -161,11 +171,17 @@ code-spec-map/
 │   ├── build-map.mjs              # JSON 契约 → HTML（自动校验，--force 覆盖）
 │   ├── render-map.mjs             # CDP 真渲染验收 + SVG/PNG 导出
 │   └── validate-map.js            # 静态一致性校验
-└── case/                          # 完整案例，浏览器直接打开
+└── case/
     ├── demo-2-1-code-map.html     #   教学场景（S1）
-    ├── group-buy-trial-flow-code-map.html  # 业务导读场景（S5 变体）
-    ├── screenshots/               #   本 README 引用的实拍截图
-    └── vendor/mermaid.min.js
+    ├── vendor/mermaid.min.js
+    └── roster-esign-onboarding/   #   真实项目 Onboarding 案例（S5）
+        ├── code-map.html          #     可交互单文件成品
+        ├── overview.png           #     全景图实拍
+        ├── linkage.png            #     三方联动实拍
+        ├── over.svg / seq.svg / flow.svg   # 三张页签导出图
+        ├── map-data.json          #     完整数据源（可迭代）
+        ├── build_data.py          #     数据生成脚本
+        └── render-report.json     #     真渲染验收报告
 ```
 
 ## 环境要求
